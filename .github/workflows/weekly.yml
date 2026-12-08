@@ -1,0 +1,58 @@
+name: Summarize Financial (mingguan)
+
+on:
+  schedule:
+    # Jumat 11.30 WIB (04.30 UTC). Job menyiapkan tabel & narasi, lalu menunggu dan mengirim tepat 13.00 WIB.
+    # Dimulai lebih awal karena jadwal GitHub sering terlambat. Bila tidak ada emiten/periode baru, tidak ada yang dikirim.
+    - cron: "30 4 * * 5"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Kirim walau tidak ada pembaruan data"
+        type: boolean
+        default: false
+      send_now:
+        description: "Kirim sekarang (tidak menunggu 13.00 WIB)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: summarize-financial-bot
+  cancel-in-progress: false
+
+env:
+  DRIVE_ROOT_FOLDER_ID: ${{ secrets.DRIVE_ROOT_FOLDER_ID }}
+  GOOGLE_TOKEN: ${{ secrets.GOOGLE_TOKEN }}
+  BRIDGE_URL: ${{ secrets.BRIDGE_URL }}
+  BRIDGE_KEY: ${{ secrets.BRIDGE_KEY }}
+  DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  summarize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Ringkasan mingguan
+        run: |
+          ARGS=""
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            ARGS="--send-at 13:00"
+          else
+            [ "${{ inputs.force }}" = "true" ] && ARGS="$ARGS --force"
+            [ "${{ inputs.send_now }}" = "true" ] || ARGS="$ARGS --send-at 13:00"
+          fi
+          python main.py run $ARGS
+      - name: Simpan hasil (tabel, narasi, spreadsheet)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: summarize-output
+          path: .work/out
+          retention-days: 30

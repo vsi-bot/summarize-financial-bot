@@ -1,0 +1,7 @@
+.work/
+local_drive/
+local_archive/
+__pycache__/
+*.pyc
+credentials.json
+token.json

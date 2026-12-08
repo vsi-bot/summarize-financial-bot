@@ -1,0 +1,74 @@
+# ============================================================
+# Pengaturan Summarize Financial Bot. Aman diubah tanpa menyentuh kode.
+# Nilai rahasia (token, webhook) TIDAK ditaruh di sini, melainkan di GitHub Secrets.
+# ============================================================
+
+source:
+  emiten_folder: "Emiten"                 # folder per emiten di Drive induk (milik idx-financial-bot)
+  file_pattern: "{ticker} - Financial Data.xlsx"
+  watchlist: "_Sistem/watchlist.csv"      # sumber nama & sektor (kolom: ticker, nama, sektor)
+
+archive:
+  folder_id: "1NjZqq5O44uD9tJwNo5Ki9U4taopwQI8e"   # folder "summarize financial" (arsip, spreadsheet, state)
+  state_file: "_state.json"
+  convert_to_google_sheets: true          # spreadsheet ranking diunggah sebagai Google Sheets
+
+period:
+  min_reporters: 10                       # periode acuan = periode terbaru yang sudah dirilis minimal 10 emiten
+
+scoring:
+  # Bobot pilar hasil AHP (Analytic Hierarchy Process), consistency ratio 0,008 (< 0,10).
+  weights: {growth: 0.36, profitability: 0.33, resilience: 0.16, quality: 0.15}
+  ahp_cr: 0.008
+  resilience_within_sector: true          # persentil ketahanan dihitung di dalam sektor (leverage dipengaruhi model bisnis)
+  min_group_size: 3                       # kelompok pembanding < 3 emiten -> memakai seluruh universe
+  turnaround_percentile: 50               # rugi -> laba: nilai tengah pada pilar pertumbuhan
+  loss_percentile: 0                      # laba -> rugi / rugi -> rugi: nilai terendah
+  icr_cap: 100                            # interest coverage dibatasi 100x (tanpa beban bunga = 100x)
+
+output:
+  top_n: 10
+  bottom_n: 5
+  decimal_comma: true                     # 17,2% (sama dengan narasi berbahasa Indonesia)
+
+schedule:
+  send_day: "Friday"
+  send_time: "13:00"                      # WIB; job dimulai lebih awal lalu menunggu jam ini
+  timezone: "Asia/Jakarta"
+
+catalysts:
+  enabled: true
+  days: 30
+  max_per_company: 1
+  max_sector_items: 2
+  positive_keywords: [dividen, buyback, akuisisi, kontrak, ekspansi, rekor, kerja sama, kemitraan, pabrik baru,
+                      kapasitas, laba naik, laba tumbuh, investasi, proyek baru, peringkat naik, ekspor, diversifikasi,
+                      tender, groundbreaking, smelter, hilirisasi, stock split, target, pertumbuhan]
+  negative_keywords: [rugi, turun, gugatan, sanksi, suspensi, gagal bayar, pailit, pkpu, penyelidikan, korupsi,
+                      kebakaran, mogok, delisting, denda, merosot, melemah, tertekan, koreksi, penurunan, beban]
+
+theme:
+  header: "#C00000"
+  header_growth: "#8B0000"
+  growth_fill: "#FDECEC"
+
+# Nama sektor IDX-IC: watchlist lama memakai "Finance" -> ditampilkan sebagai "Financials".
+sector_alias:
+  Finance: Financials
+  Infrastructure: Infrastructures
+  Consumer Non Cyclicals: Consumer Non-Cyclicals
+  Consumer Cyclical: Consumer Cyclicals
+  Transportation & Logistics: Transportation & Logistic
+
+sector_id:                                # nama sektor di narasi (bahasa Indonesia)
+  Energy: Energi
+  Basic Materials: Barang Baku
+  Industrials: Perindustrian
+  Consumer Non-Cyclicals: Barang Konsumen Primer
+  Consumer Cyclicals: Barang Konsumen Non-Primer
+  Healthcare: Kesehatan
+  Financials: Keuangan
+  Properties & Real Estate: Properti & Real Estat
+  Technology: Teknologi
+  Infrastructures: Infrastruktur
+  Transportation & Logistic: Transportasi & Logistik
