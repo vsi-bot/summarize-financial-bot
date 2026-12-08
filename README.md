@@ -18,7 +18,7 @@ Drive induk (milik idx-financial-bot)           Folder "summarize financial"
 ├── Emiten/KODE/KODE - Financial Data.xlsx  ──►  ├── Ranking Kinerja Keuangan 9M26 - TANGGAL (Google Sheets)
 └── _Sistem/watchlist.csv (nama & sektor)        ├── TANGGAL 9M26 - A_ranking_ihsg.png, B_..., C_...
                                                  ├── TANGGAL 9M26 - Narasi ....md
-                                                 └── _state.json (periode yang sudah dikirim -> deteksi NEW)
+                                                 └── _state_TANGGAL.json (periode yang sudah dikirim -> deteksi NEW)
 ```
 
 ## Metodologi

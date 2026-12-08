@@ -33,6 +33,20 @@ def latest_valid(c) -> str | None:
     return max(keys, key=period_sort) if keys else None
 
 
+def load_state(st) -> dict:
+    """State terbaru = file _state_YYYYMMDD-HHMM.json dengan nama terbesar (aman untuk jembatan Apps Script
+    yang selalu membuat file baru dan tidak menimpa file lama)."""
+    files = [f for f in st.list(st.archive_id) if f["name"].startswith("_state") and f["name"].endswith(".json")]
+    if not files:
+        return {}
+    latest = max(files, key=lambda f: f["name"])
+    return st.read_json_in(st.archive_id, latest["name"], {}) or {}
+
+
+def save_state(st, data: dict, now) -> None:
+    st.write_json_in(st.archive_id, f"_state_{now:%Y%m%d-%H%M}.json", data)
+
+
 def wait_until(hhmm: str):
     now = datetime.now(TZ)
     h, m = map(int, hhmm.split(":"))
@@ -53,7 +67,7 @@ def run(force: bool = False, send: bool = True, send_at: str | None = None, out_
     date_txt = now.strftime("%A, %d %b %Y")
     stamp = now.strftime("%Y-%m-%d")
 
-    state = st.read_json_in(st.archive_id, S["archive"]["state_file"], {}) or {}
+    state = load_state(st)
     prev = state.get("periods", {})
     latest = {c.ticker: latest_valid(c) for c in universe}
     changed = sorted(t for t, k in latest.items() if k and prev.get(t) != k)
@@ -127,9 +141,8 @@ def run(force: bool = False, send: bool = True, send_at: str | None = None, out_
         except Exception as e:
             log.error("Arsip %s gagal: %s", f.name, e)
     if sent:
-            st.write_json_in(st.archive_id, S["archive"]["state_file"],
-                         {"periods": latest, "reference": ref, "last_sent": now.isoformat(),
-                          "new": [s.m.ticker for s in scored if s.is_new]})
+        save_state(st, {"periods": latest, "reference": ref, "last_sent": now.isoformat(),
+                        "new": [s.m.ticker for s in scored if s.is_new]}, now)
     return {"sent": sent, "reference": label, "ranked": len(scored), "sectors": len(sectors),
             "new": [s.m.ticker for s in scored if s.is_new], "out": str(out), "sheet": sheet_link,
             "reports": [(k, n.title) for k, n, _ in reports]}

@@ -10,7 +10,7 @@ source:
 
 archive:
   folder_id: "1NjZqq5O44uD9tJwNo5Ki9U4taopwQI8e"   # folder "summarize financial" (arsip, spreadsheet, state)
-  state_file: "_state.json"
+  state_file: "_state_*.json"           # satu file per kiriman; yang terbaru dipakai
   convert_to_google_sheets: true          # spreadsheet ranking diunggah sebagai Google Sheets
 
 period:
