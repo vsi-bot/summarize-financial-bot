@@ -54,6 +54,16 @@ def _fetch(query: str) -> list[dict]:
     return sorted(out, key=lambda x: x["date"], reverse=True)
 
 
+INFORMAL = ("melonjak", "lonjakan", "anjlok", "meroket", "terjun bebas", "ambruk", "terbang", "nyungsep",
+            "boncos", "gila", "heboh", "wow")
+
+
+def _clean(title: str) -> bool:
+    """Judul berita dengan bahasa informal dilewati agar nada laporan tetap profesional."""
+    low = title.lower()
+    return not any(re.search(rf"\b{re.escape(w)}\b", low) for w in INFORMAL)
+
+
 def _match(title: str, words: list[str]) -> bool:
     low = title.lower()
     return any(re.search(rf"\b{re.escape(w)}", low) for w in words)
@@ -73,6 +83,8 @@ def company_news(ticker: str, name: str, positive: bool) -> list[str]:
         t = it["title"]
         if ticker not in t.upper() and short.split()[0].lower() not in t.lower():
             continue                                    # judul harus menyebut emiten
+        if not _clean(t):
+            continue
         if _match(t, words) and not (positive and _match(t, other)):
             hits.append(_fmt(f"{ticker}: ", it))
         if len(hits) >= C.get("max_per_company", 1):
@@ -82,4 +94,4 @@ def company_news(ticker: str, name: str, positive: bool) -> list[str]:
 
 def sector_news(sector: str) -> list[str]:
     items = _fetch(SECTOR_QUERY.get(sector, f"saham sektor {sector}"))
-    return [_fmt("", it) for it in items[: C.get("max_sector_items", 2)]]
+    return [_fmt("", it) for it in items if _clean(it["title"])][: C.get("max_sector_items", 2)]

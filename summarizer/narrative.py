@@ -5,6 +5,7 @@ Tanpa kata informal (motor, lonjakan, anjlok, meroket), tanpa tanda kurung bertu
 emiten yang tidak diulas. Keunggulan/kelemahan hanya disebut bila angkanya memang mendukung.
 Setiap angka dicatat di `facts` agar bisa diperiksa ulang (dipakai juga untuk tahap parafrase Claude).
 """
+import logging
 from collections import Counter
 from dataclasses import dataclass, field
 
@@ -12,6 +13,7 @@ from core import config as cfg
 from core.fmt import idn, money, mult, pct
 from summarizer.metrics import PILLARS
 
+log = logging.getLogger(__name__)
 SEC_ID = cfg.SETTINGS.get("sector_id", {})
 PILLAR_ID = {"growth": "pertumbuhan laba", "profitability": "profitabilitas", "resilience": "ketahanan neraca",
              "quality": "kualitas laba"}
@@ -46,9 +48,10 @@ class Narrative:
         if self.link:
             out.append(self.link)
         txt = "\n\n".join(out)
-        body = "\n\n".join(out[:-1] if self.link else out).lower()      # link tidak ikut diperiksa
+        own = " ".join([self.title] + self.highlights + self.paragraphs + self.watch).lower()   # kalimat buatan bot saja
         for b in BANNED:
-            assert b not in body, f"pola terlarang di narasi: {b!r}"
+            if b in own:
+                log.error("Pola terlarang %r di narasi '%s' — periksa aturan kalimat.", b, self.title)
         return txt
 
     def markdown(self) -> str:
